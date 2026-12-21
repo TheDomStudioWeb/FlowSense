@@ -4,7 +4,7 @@ FS.es = {
 ui: {
   navLearn:"Aprender", navLab:"Laboratorio", navTrainer:"Entrenador", navShift:"Turno",
   heroT:"Por qué el crudo pesado se comporta así dentro de un ducto",
-  heroP:"Del agua al bitumen y al GLP: la física detrás de la presión, el caudal y las alarmas de fuga. Después, probala en el laboratorio, con tu entrenador y en un turno en vivo.",
+  heroP:"Del agua al bitumen y al GLP, descubrí la física detrás del transporte de productos por ductos. Simulá condiciones y hacé tus propias pruebas en un entorno virtual tipo laboratorio, con el apoyo de tu propio entrenador técnico.",
   basic:"Nivel básico", inter:"Nivel intermedio", min:"min", done:"Completado", back:"← Todos los módulos",
   check:"Control rápido", checkNew:"Nuevas preguntas", field:"En el campo", example:"Ejemplo resuelto", next:"Siguiente módulo →",
   score:"Puntaje", of:"de", skin:"Vista", skins:{control:"Sala de control", blueprint:"Plano técnico", field:"Campo de día"},

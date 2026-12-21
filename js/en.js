@@ -4,7 +4,7 @@ FS.en = {
 ui: {
   navLearn:"Learn", navLab:"Pipe Lab", navTrainer:"Trainer", navShift:"Shift",
   heroT:"Why heavy oil behaves the way it does in a pipe",
-  heroP:"From water to bitumen to LPG: the physics behind pressure, flow and leak alarms — then test it in the lab, with your trainer and on a live shift.",
+  heroP:"From water to bitumen to LPG, discover the physics behind the transport of products in a pipeline. Simulate conditions and run your own tests in a virtual lab-like environment, with the support of your own technical trainer.",
   basic:"Basic level", inter:"Intermediate level", min:"min", done:"Completed", back:"← All modules",
   check:"Quick check", checkNew:"New questions", field:"In the field", example:"Worked example", next:"Next module →",
   score:"Score", of:"of", skin:"View", skins:{control:"Control room", blueprint:"Blueprint", field:"Field daylight"},
