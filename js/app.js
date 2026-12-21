@@ -6,14 +6,14 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-let S={lang:'en',tone:'technical',skin:'control',done:[],best:0,fluid:'dilbit',voice:false,sound:true};
+let S={lang:'en',tone:'technical',skin:'control',done:[],best:0,fluid:'dilbit',voice:false,sound:true,uq:'m3h',up:'kPa'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('flowsense')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('flowsense',JSON.stringify(S))}catch(e){}};
 const C=()=>FS[S.lang];
 const t=k=>C().ui[k]??FS.en.ui[k];
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const fmt=(n,d=0)=>Number(n).toLocaleString(S.lang=='es'?'es-AR':'en-CA',{maximumFractionDigits:d,minimumFractionDigits:d});
-const canv=(c)=>{const x=c.getContext('2d');const o={c,x,W:0,H:0};const size=()=>{const r=Math.min(devicePixelRatio||1,2);o.W=c.clientWidth;o.H=c.clientHeight;c.width=o.W*r;c.height=o.H*r;x.setTransform(r,0,0,r,0,0)};new ResizeObserver(size).observe(c);size();return o};
+const canv=(c)=>{const x=c.getContext('2d');const o={c,x,W:0,H:0};const size=()=>{const r=Math.min(devicePixelRatio||1,2);o.W=c.clientWidth;o.H=c.clientHeight;c.width=o.W*r;c.height=o.H*r;x.setTransform(r,0,0,r,0,0);if(o.redraw)o.redraw()};new ResizeObserver(size).observe(c);size();return o};
 
 /* ---------- Fluids (typical values at 15 °C) ---------- */
 const F=[
@@ -26,6 +26,19 @@ const F=[
 const FL=id=>F.find(f=>f.id==id)||F[0];
 const muAt=(f,T)=>f.mu*Math.exp(-f.b*(T-15));
 const apiOf=f=>141.5/(f.rho/999)-131.5;
+
+/* ---------- Units (calculations run in m³/h and kPa; only the display converts) ---------- */
+const UQ={m3h:{l:'m³/h',k:1},bbl:{l:'bbl/d',k:24/.158987}};
+const UP={kPa:{l:'kPa',k:1},psi:{l:'psi',k:1/6.894757},bar:{l:'bar',k:.01}};
+if(!UQ[S.uq])S.uq='m3h';if(!UP[S.up])S.up='kPa';
+const numQ=q=>{const v=q*UQ[S.uq].k,s=S.uq=='m3h'?1:Math.abs(v)<10000?10:100;return fmt(Math.round(v/s)*s)};
+const numP=(p,d)=>{const v=p*UP[S.up].k,a=Math.abs(v);return fmt(v,d??(S.up=='kPa'?0:a<1?3:a<10?2:a<100?1:0))};
+const uQ=()=>UQ[S.uq].l,uP=()=>UP[S.up].l;
+function renderUnits(){document.querySelectorAll('.units').forEach(el=>{
+ const g=(lab,set,key)=>`<div class="ug" role="group" aria-label="${esc(t('units')+': '+lab)}"><small>${esc(lab)}</small><div class="seg">${Object.entries(set).map(([k,u])=>`<button data-k="${key}" data-v="${k}" aria-pressed="${S[key]==k}">${u.l}</button>`).join('')}</div></div>`;
+ el.innerHTML=g(t('flow'),UQ,'uq')+g(t('press'),UP,'up');
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>{S[b.dataset.k]=b.dataset.v;save();renderUnits();
+  el.querySelector(`[data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]`).focus({preventScroll:true});updLab();if(G&&G.redraw)G.redraw()})})}
 
 /* ---------- Skins ---------- */
 const SK={control:['#0f1516','#ff5a36'],blueprint:['#e9f0f8','#1b5fa8'],field:['#ffffff','#ffc400']};
@@ -63,20 +76,20 @@ function quiz(m){const qs=shuffle(m.q).slice(0,3).map(q=>{const o=shuffle(q[1].m
 
 /* ---------- Pipe Lab ---------- */
 const DIA=[2,4,6,8,12,16,20,24,30,36,42];
-const qOf=s=>Math.round(500*Math.pow(1200,s/100)/100)*100;
+const qOf=s=>{const v=3*Math.pow(4000/3,s/100),r=v<100?1:v<1000?5:10;return Math.round(v/r)*r}; /* slider → m³/h, 3 to 4,000 */
 const IDm=d=>d<=12?d*.0254*.9:(d*.0254-.028); /* approx inside diameter */
-function calc(f,Din,bpd,T){const D=IDm(Din),A=Math.PI*D*D/4,Q=bpd*.158987/86400,v=Q/A,mu=muAt(f,T)/1000,Re=f.rho*v*D/mu;
+function calc(f,Din,q,T){const D=IDm(Din),A=Math.PI*D*D/4,Q=q/3600,v=Q/A,mu=muAt(f,T)/1000,Re=f.rho*v*D/mu;
  const fr=Re<2300?64/Re:.25/Math.log10(4.5e-5/(3.7*D)+5.74/Re**.9)**2;return{v,Re,dp:fr*(1000/D)*f.rho*v*v/2/1000,mu:mu*1000,D}}
 let lab={};
 function renderLab(){$('fluids').innerHTML=F.map(f=>`<button aria-pressed="${f.id==S.fluid}" data-f="${f.id}"><i style="background:${f.c}"></i>${esc(t('fluids')[f.id])}</button>`).join('');
  $('fluids').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.fluid=b.dataset.f;save();renderLab()});updLab()}
-function updLab(){const f=FL(S.fluid),Din=DIA[+$('dia').value],bpd=qOf(+$('q').value),T=+$('t').value,r=calc(f,Din,bpd,T),w=calc(F[0],Din,bpd,T);
- $('diaO').textContent=`${Din}″ · ID ${fmt(r.D*1000)} mm`;$('qO').textContent=`${fmt(bpd)} bbl/d`;$('tO').textContent=`${T} °C`;
+function updLab(){const f=FL(S.fluid),Din=DIA[+$('dia').value],q=qOf(+$('q').value),T=+$('t').value,r=calc(f,Din,q,T),w=calc(F[0],Din,q,T);
+ $('diaO').textContent=`${Din}″ · ID ${fmt(r.D*1000)} mm`;$('qO').textContent=`${numQ(q)} ${uQ()}`;$('tO').textContent=`${T} °C`;
  const reg=r.Re<2300?t('lam'):r.Re<4000?t('tra'):t('tur');lab={r,f,reg};
- $('reads').innerHTML=[[t('vel'),fmt(r.v,2)+' m/s'],[t('re'),fmt(r.Re)],[t('reg'),reg],[t('visc'),fmt(r.mu,r.mu<10?2:0)+' cP'],[t('dp'),fmt(r.dp,r.dp<10?2:0)+' kPa/km'],[t('dp100'),fmt(r.dp*100)+' kPa'],[t('api'),fmt(apiOf(f),1)+'°']].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
+ $('reads').innerHTML=[[t('vel'),fmt(r.v,2)+' m/s'],[t('re'),fmt(r.Re)],[t('reg'),reg],[t('visc'),fmt(r.mu,r.mu<10?2:0)+' cP'],[t('dp'),numP(r.dp,S.up=='kPa'&&r.dp<10?2:undefined)+' '+uP()+'/km'],[t('dp100'),numP(r.dp*100)+' '+uP()],[t('api'),fmt(apiOf(f),1)+'°']].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
  const ratio=r.dp/w.dp,mx=Math.max(ratio,1);
  $('cmp').innerHTML=`<small style="color:var(--mut)">${t('vsW')}</small><div class="b"><span>${t('fluids').water}</span><div style="width:${Math.max(2,100/mx)}%"></div>1×</div><div class="b"><span>${esc(t('fluids')[f.id])}</span><div style="width:${Math.max(2,100*ratio/mx)}%;background:var(--acc)"></div>${fmt(ratio,ratio<10?1:0)}×</div>`;
- let n='';if(f.id=='lpg')n=t('nolpg').replace('{p}',fmt(f.pv*Math.exp(.03*(T-15))+100));else if(f.id=='bit'&&r.mu>5000)n=t('nobit');else if(r.dp*100>10000)n=t('hiDp');
+ let n='';if(f.id=='lpg')n=t('nolpg').replace('{p}',numP(f.pv*Math.exp(.03*(T-15))+100)+' '+uP());else if(f.id=='bit'&&r.mu>5000)n=t('nobit');else if(r.dp*100>10000)n=t('hiDp').replace('{p}',numP(10000)+' '+uP());
  $('note').classList.toggle('hide',!n);$('note').textContent=n}
 ['dia','q','t'].forEach(i=>$(i).addEventListener('input',updLab));
 {const o=canv($('pipe'));const ps=[];for(let i=0;i<90;i++)ps.push({x:Math.random(),y:Math.random()*2-1});
@@ -174,21 +187,21 @@ function series(code){const N=60,t0=36,n=a=>a*(Math.random()-.5),s={pa:[],pb:[],
    case'static':qi=0;qo=0;pa=150;pb=100;break}
   s.pa.push(pa+n(20));s.pb.push(pb+n(14));s.qi.push(qi+n(5));s.qo.push(qo+n(5));if(['xmtr','seep'].includes(code)){(pm=pm||[]).push(m+n(14))}}
  s.pm=pm;s.vp=vp;return s}
-function drawTrend(o,s,upto){const {x,W,H}=o;x.clearRect(0,0,W,H);const ink=css('--dInk');const pads=[[8,H*.5-6],[H*.5+6,H-8]];
- const panel=(keys,cols,[y0,y1],ex)=>{const all=keys.flatMap(k=>s[k]||[]).concat(ex||[]);let lo=Math.min(...all),hi=Math.max(...all);if(hi-lo<50){hi+=25;lo-=25}const pad=(hi-lo)*.12;lo-=pad;hi+=pad;
-  const Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),X=i=>40+i/59*(W-50);x.strokeStyle=ink+'22';x.lineWidth=1;for(let g=0;g<=4;g++){const yy=y0+g*(y1-y0)/4;x.beginPath();x.moveTo(40,yy);x.lineTo(W-10,yy);x.stroke()}
-  x.fillStyle=ink+'99';x.font='11px "IBM Plex Mono"';x.fillText(fmt(hi),2,y0+10);x.fillText(fmt(lo),2,y1);
-  if(ex&&s.vp){x.setLineDash([5,4]);x.strokeStyle='#ff3b2f';x.beginPath();x.moveTo(40,Y(s.vp));x.lineTo(W-10,Y(s.vp));x.stroke();x.setLineDash([])}
+function drawTrend(o,s,upto){const {x,W,H}=o;x.clearRect(0,0,W,H);const ink=css('--dInk');const pads=[[8,H*.5-6],[H*.5+6,H-8]],L=S.uq=='bbl'?54:40;
+ const panel=(keys,cols,[y0,y1],num,ex)=>{const all=keys.flatMap(k=>s[k]||[]).concat(ex||[]);let lo=Math.min(...all),hi=Math.max(...all);if(hi-lo<50){hi+=25;lo-=25}const pad=(hi-lo)*.12;lo-=pad;hi+=pad;
+  const Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),X=i=>L+i/59*(W-L-10);x.strokeStyle=ink+'22';x.lineWidth=1;for(let g=0;g<=4;g++){const yy=y0+g*(y1-y0)/4;x.beginPath();x.moveTo(L,yy);x.lineTo(W-10,yy);x.stroke()}
+  x.fillStyle=ink+'99';x.font='11px "IBM Plex Mono"';x.fillText(num(hi),2,y0+10);x.fillText(num(lo),2,y1);
+  if(ex&&s.vp){x.setLineDash([5,4]);x.strokeStyle='#ff3b2f';x.beginPath();x.moveTo(L,Y(s.vp));x.lineTo(W-10,Y(s.vp));x.stroke();x.setLineDash([])}
   keys.forEach((k,j)=>{const a=s[k];if(!a)return;x.strokeStyle=cols[j];x.lineWidth=2;x.beginPath();for(let i=0;i<=upto;i++){i?x.lineTo(X(i),Y(a[i])):x.moveTo(X(i),Y(a[i]))}x.stroke()})};
- panel(['pa','pb','pm'],['#ffb020','#5fd0d6','#c58bff'],pads[0],s.vp?[s.vp]:null);panel(['qi','qo'],['#2fbf8f','#ff6b8b'],pads[1]);
+ panel(['pa','pb','pm'],['#ffb020','#5fd0d6','#c58bff'],pads[0],numP,s.vp?[s.vp]:null);panel(['qi','qo'],['#2fbf8f','#ff6b8b'],pads[1],numQ);
  x.font='600 11px Barlow';[['P↑','#ffb020'],['P↓','#5fd0d6'],['Qin','#2fbf8f'],['Qout','#ff6b8b']].forEach(([l,c],i)=>{x.fillStyle=c;x.fillText(l,W-44,14+i*13+(i>1?H*.5:0))})}
-function mimicSVG(s,i){const v=k=>s[k]?fmt(s[k][i]):'—',mid=s.pm?`<circle cx="200" cy="70" r="7" fill="#c58bff"/><text x="200" y="100" text-anchor="middle" fill="currentColor" font-size="12">MV ${v('pm')} kPa</text>`:'';
+function mimicSVG(s,i){const v=k=>s[k]?(k[0]=='q'?numQ:numP)(s[k][i]):'—',mid=s.pm?`<circle cx="200" cy="70" r="7" fill="#c58bff"/><text x="200" y="100" text-anchor="middle" fill="currentColor" font-size="12">MV ${v('pm')} ${uP()}</text>`:'';
  return `<svg viewBox="0 0 400 130" style="color:var(--dInk)" role="img" aria-label="Pipeline mimic"><rect x="10" y="40" width="70" height="60" rx="8" fill="none" stroke="#ffb020" stroke-width="2"/><rect x="320" y="40" width="70" height="60" rx="8" fill="none" stroke="#5fd0d6" stroke-width="2"/>
  <line x1="80" y1="70" x2="320" y2="70" stroke="#8aa" stroke-width="9" stroke-linecap="round"/><line x1="80" y1="70" x2="320" y2="70" stroke="${s.qi[i]>10?'#2fbf8f':'#555'}" stroke-width="3" stroke-dasharray="8 8"><animate attributeName="stroke-dashoffset" from="16" to="0" dur=".6s" repeatCount="indefinite"/></line>${mid}
  <text x="10" y="30" fill="currentColor" font-size="11">${esc(t('upst'))}</text><text x="390" y="30" text-anchor="end" fill="currentColor" font-size="11">${esc(t('dnst'))}</text>
  <text x="45" y="66" text-anchor="middle" fill="#ffb020" font-size="13" font-family="IBM Plex Mono">${v('pa')}</text><text x="45" y="84" text-anchor="middle" fill="#2fbf8f" font-size="12" font-family="IBM Plex Mono">${v('qi')}</text>
  <text x="355" y="66" text-anchor="middle" fill="#5fd0d6" font-size="13" font-family="IBM Plex Mono">${v('pb')}</text><text x="355" y="84" text-anchor="middle" fill="#ff6b8b" font-size="12" font-family="IBM Plex Mono">${v('qo')}</text>
- <text x="200" y="124" text-anchor="middle" fill="currentColor" opacity=".6" font-size="10">kPa · m³/h</text></svg>`}
+ <text x="200" y="124" text-anchor="middle" fill="currentColor" opacity=".6" font-size="10">${uP()} · ${uQ()}</text></svg>`}
 
 /* ---------- Shift: game ---------- */
 let G=null,tm=null,anim=null,AC=null;
@@ -207,6 +220,8 @@ function evt(){const e=C().events[G.list[G.i]],dur=Math.max(13,22-G.i),s=series(
  <div class="opts" style="margin-top:12px">${o.map(([x],j)=>`<button data-j="${j}">${String.fromCharCode(65+j)}. ${esc(x)}</button>`).join('')}</div><p class="expl" id="ex" style="color:inherit;opacity:.85"></p><div class="row"><button class="pri hide" id="nx">→</button></div>`;
  $('console').classList.remove('shake');void $('console').offsetWidth;$('console').classList.add('shake');beep('alarm');
  const tc=canv($('trend'));const loop=()=>{if(upto<59&&!done)upto+=.12;drawTrend(tc,s,Math.floor(upto));$('mimic').innerHTML=mimicSVG(s,Math.floor(upto));if(!done||upto<59)anim=requestAnimationFrame(loop)};cancelAnimationFrame(anim);loop();
+ tc.redraw=()=>drawTrend(tc,s,Math.floor(upto)); /* resizing clears the canvas */
+ G.redraw=()=>{const i=Math.floor(upto);if(!$('trend'))return;tc.redraw();$('mimic').innerHTML=mimicSVG(s,i)};
  const fin=j=>{if(done)return;done=true;clearInterval(tm);const ok=j>=0&&o[j][1],fast=left>dur/2;upto=59;
   $('shiftBody').querySelectorAll('[data-j]').forEach(b=>{b.disabled=true;const jj=+b.dataset.j;if(o[jj][1])b.classList.add('r');else if(jj===j)b.classList.add('w')});
   if(ok){G.s+=(20+left*8)*(1+G.k);G.k=Math.min(G.k+1,4);G.st=Math.max(0,G.st+(fast?-8:6));beep('ok');bossSay(fast?C().boss.fast:C().boss.slow)}
@@ -224,7 +239,7 @@ function end(fired){clearInterval(tm);if(G.s>S.best){S.best=G.s;save()}const rk=
 /* ---------- Routing & language ---------- */
 function applyLang(){document.documentElement.lang=S.lang;$('lang').value=S.lang;
  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t(e.dataset.ph));
- renderSkins();renderLearn();renderLab();trainerHome();shiftHome();$('voice').setAttribute('aria-pressed',S.voice)}
+ renderSkins();renderUnits();renderLearn();renderLab();trainerHome();shiftHome();$('voice').setAttribute('aria-pressed',S.voice)}
 $('lang').onchange=e=>{S.lang=e.target.value;save();applyLang()};
 const VIEWS=['learn','lab','trainer','shift'];
 function route(){const v=(location.hash||'#learn').slice(1),ok=VIEWS.includes(v)?v:'learn';
