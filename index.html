@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>FlowSense</title>
-<meta name="claude:search" content="FlowSense is a training app on pipeline fluid dynamics for heavy oil, dilbit, diluent, LPG and water, at basic and intermediate level. Learners read lessons with worked examples and varied quick checks, use a live pipe simulator, talk with a scripted keyword-driven tutor shown as a moving liquid-and-gas orb, and play a control-room shift game with SCADA trends, a supervisor and a stress meter. Three visual skins: control room, blueprint and field daylight.">
+<meta name="claude:search" content="FlowSense is a training app on pipeline fluid dynamics for heavy oil, dilbit, diluent, LPG and water, at basic and intermediate level. Learners read lessons with worked examples and varied quick checks, use a live pipe simulator, talk with a scripted keyword-driven tutor shown as a moving liquid-and-gas orb, and work through leak detection cases as the analyst on call, with balance windows, field data and a clock. Three visual skins: control room, blueprint and field daylight.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -67,13 +67,13 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--ln);background:
   <div class="skins" id="skins" role="group" aria-label="View"></div>
   <select id="lang" aria-label="Language"><option value="en">EN</option><option value="es">ES</option></select>
  </div>
- <nav id="topnav"><a href="#learn" data-i="navLearn">Learn</a><a href="#lab" data-i="navLab">Pipe Lab</a><a href="#trainer" data-i="navTrainer">Trainer</a><a href="#shift" data-i="navShift">Shift</a></nav>
+ <nav id="topnav"><a href="#learn" data-i="navLearn">Learn</a><a href="#lab" data-i="navLab">Pipe Lab</a><a href="#trainer" data-i="navTrainer">Trainer</a><a href="#cases" data-i="navShift">Cases</a></nav>
 </div></header>
 <nav id="tabbar">
  <a href="#learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4zM20 5h-4"/><path d="M14 8v9"/></svg><span data-i="navLearn">Learn</span></a>
  <a href="#lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="9" width="20" height="6" rx="3"/><path d="M6 12h4M14 12h2"/></svg><span data-i="navLab">Lab</span></a>
  <a href="#trainer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg><span data-i="navTrainer">Trainer</span></a>
- <a href="#shift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M6 13l3-3 3 2 4-5M8 21h8"/></svg><span data-i="navShift">Shift</span></a>
+ <a href="#cases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M6 13l3-3 3 2 4-5M8 21h8"/></svg><span data-i="navShift">Cases</span></a>
 </nav>
 
 <style>
@@ -221,9 +221,32 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
 .console .opts .r{background:#2fbf8f33;border-color:#2fbf8f}.console .opts .w{background:#ff3b2f33;border-color:#ff3b2f}
 .recap{margin-top:12px;display:grid;gap:8px}
 .recap div{border:1px solid var(--dLn);border-radius:10px;padding:10px;font-size:14px}
+.console h4{margin:18px 0 8px;font-size:16px}
+.console p{margin:8px 0;max-width:75ch}
+.console #caseBody button{border-color:var(--dLn)}
+.console #caseBody button:not(.pri){background:transparent;color:var(--dInk)}
+.console #caseBody .opts .r{background:#2fbf8f33;border-color:#2fbf8f}.console #caseBody .opts .w{background:#ff3b2f33;border-color:#ff3b2f}
+.ch{font-size:26px;margin:24px 0 10px}.ch small{font:500 14px "IBM Plex Mono",monospace;opacity:.75;margin-left:8px}
+.cp{font-size:14px;opacity:.75}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.files button{display:flex;align-items:center;gap:12px;text-align:left}
+.files small{font:500 14px "IBM Plex Mono",monospace;opacity:.7;min-width:18px}.files b{flex:1;font-weight:600}.files span{color:#2fbf8f;font-weight:700}
+#caseBody .hud{align-items:center}#caseBody{scroll-margin:130px 0 90px}
+.ct{font-size:32px;margin:16px 0 8px}
+.alarm small{display:block;font-weight:500;opacity:.8}
+.ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:8px 28px;align-items:start}
+.wi{display:grid;grid-template-columns:52px minmax(40px,1fr) 11ch 72px;gap:8px;align-items:center;padding:5px 0;font:500 14px "IBM Plex Mono",monospace}
+.wi em{font:600 13px Barlow,sans-serif;opacity:.75;text-align:right}.wi.al em{color:#ff8a80;opacity:1}
+.wb{height:12px;border-radius:3px;position:relative;background:color-mix(in srgb,var(--dInk) 12%,transparent)}
+.wb i{display:block;height:100%;border-radius:3px;background:#5fd0d6}.wi.al .wb i{background:#ff3b2f}
+.wb::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--dInk)}
+.tw{overflow-x:auto;margin-top:18px}.tw table{border-collapse:collapse;width:100%;font-size:15px}
+.tw th,.tw td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--dLn);vertical-align:top}.tw thead th{font-size:13px;opacity:.75}.tw tbody th{font-weight:500}
+.why{margin-top:18px;padding-top:4px;border-top:1px solid var(--dLn)}.why:focus,#q2:focus{outline:0}.why ul{margin:0;padding-left:20px}.les{font-weight:700;font-size:18px}
+#console,#q2,#caseWhy{scroll-margin:130px 0 90px}
 @media(max-width:760px){.ctop{grid-template-columns:auto minmax(0,1fr)}.meter{grid-column:1/-1}.scada{grid-template-columns:1fr}#trend{height:180px}}
 </style>
-<section id="v-shift" class="wrap view hide">
+<section id="v-cases" class="wrap view hide">
  <h2 class="lvlh" data-i="shT"></h2><p data-i="shP" style="color:var(--mut);max-width:70ch"></p>
  <div class="units"></div>
  <div class="console" id="console">
@@ -232,7 +255,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
    <div class="bubble"><b id="bossN"></b><span id="bossT"></span></div>
    <div class="meter"><small><span data-i="stress"></span><span id="stV">0%</span></small><div><i id="stI"></i></div><small><span data-i="score"></span><span id="scV">0</span></small></div>
   </div>
-  <div id="shiftBody"></div>
+  <div id="caseBody"></div>
  </div>
 </section>
 </main>
@@ -241,7 +264,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
 footer{border-top:1px solid var(--ln);margin-top:24px;padding:18px 0;color:var(--mut);font-size:14px}
 footer a{color:var(--hi)}
 </style>
-<footer><div class="wrap"><span data-i="disc"></span><br>FlowSense v1.0 · Built by The DOM Studio Web · <a href="https://thedomstudioweb.github.io/">thedomstudioweb.github.io</a></div></footer>
+<footer><div class="wrap"><span data-i="disc"></span><br>FlowSense v1.1 · Built by The DOM Studio Web · <a href="https://thedomstudioweb.github.io/">thedomstudioweb.github.io</a></div></footer>
 
 <script src="js/en.js"></script>
 <script src="js/es.js"></script>
