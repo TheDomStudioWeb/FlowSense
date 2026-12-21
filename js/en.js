@@ -3,7 +3,7 @@ window.FS = window.FS || {};
 FS.en = {
 ui: {
   navLearn:"Learn", navLab:"Pipe Lab", navTrainer:"Trainer", navShift:"Shift",
-  heroT:"Why heavy oil behaves the way it does in a pipe",
+  heroT:"The physics of moving liquids by pipeline",
   heroP:"From water to bitumen to LPG, discover the physics behind the transport of products in a pipeline. Simulate conditions and run your own tests in a virtual lab-like environment, with the support of your own technical trainer.",
   basic:"Basic level", inter:"Intermediate level", min:"min", done:"Completed", back:"← All modules",
   check:"Quick check", checkNew:"New questions", field:"In the field", example:"Worked example", next:"Next module →",

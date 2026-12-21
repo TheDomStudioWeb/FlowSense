@@ -3,7 +3,7 @@ window.FS = window.FS || {};
 FS.es = {
 ui: {
   navLearn:"Aprender", navLab:"Laboratorio", navTrainer:"Entrenador", navShift:"Turno",
-  heroT:"Por qué el crudo pesado se comporta así dentro de un ducto",
+  heroT:"La física de transportar líquidos por ductos",
   heroP:"Del agua al bitumen y al GLP, descubrí la física detrás del transporte de productos por ductos. Simulá condiciones y hacé tus propias pruebas en un entorno virtual tipo laboratorio, con el apoyo de tu propio entrenador técnico.",
   basic:"Nivel básico", inter:"Nivel intermedio", min:"min", done:"Completado", back:"← Todos los módulos",
   check:"Control rápido", checkNew:"Nuevas preguntas", field:"En el campo", example:"Ejemplo resuelto", next:"Siguiente módulo →",
