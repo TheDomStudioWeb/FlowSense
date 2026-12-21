@@ -1,4 +1,4 @@
-/* FlowSense v1.0 — app logic. Content lives in en.js / es.js. Built by The DOM Studio Web. */
+/* FlowSense v1.1 — app logic. Content lives in en.js / es.js. Built by The DOM Studio Web. */
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -6,7 +6,7 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-let S={lang:'en',tone:'technical',skin:'control',done:[],best:0,fluid:'dilbit',voice:false,sound:true,uq:'m3h',up:'kPa'};
+let S={lang:'en',tone:'technical',skin:'control',done:[],best:0,fluid:'dilbit',voice:false,sound:true,uq:'m3h',up:'kPa',cases:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem('flowsense')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('flowsense',JSON.stringify(S))}catch(e){}};
 const C=()=>FS[S.lang];
@@ -34,6 +34,9 @@ if(!UQ[S.uq])S.uq='m3h';if(!UP[S.up])S.up='kPa';
 const numQ=q=>{const v=q*UQ[S.uq].k,s=S.uq=='m3h'?1:Math.abs(v)<10000?10:100;return fmt(Math.round(v/s)*s)};
 const numP=(p,d)=>{const v=p*UP[S.up].k,a=Math.abs(v);return fmt(v,d??(S.up=='kPa'?0:a<1?3:a<10?2:a<100?1:0))};
 const uQ=()=>UQ[S.uq].l,uP=()=>UP[S.up].l;
+/* content tokens: {v72} volume in m³, {q1000} flow in m³/h, {p400} pressure in kPa */
+const numV=v=>S.uq=='bbl'?fmt(v/.158987):fmt(v,v%1?1:0),uV=()=>S.uq=='bbl'?'bbl':'m³';
+const tx=s=>String(s).replace(/\{([vqp])([\d.]+)\}/g,(m,k,n)=>k=='v'?numV(+n)+' '+uV():k=='p'?numP(+n)+' '+uP():(S.uq=='m3h'?fmt(+n,n%1?1:0):numQ(+n))+' '+uQ());
 function renderUnits(){document.querySelectorAll('.units').forEach(el=>{
  const g=(lab,set,key)=>`<div class="ug" role="group" aria-label="${esc(t('units')+': '+lab)}"><small>${esc(lab)}</small><div class="seg">${Object.entries(set).map(([k,u])=>`<button data-k="${key}" data-v="${k}" aria-pressed="${S[key]==k}">${u.l}</button>`).join('')}</div></div>`;
  el.innerHTML=g(t('flow'),UQ,'uq')+g(t('press'),UP,'up');
@@ -165,7 +168,7 @@ $('sendF').onsubmit=e=>{e.preventDefault();const v=$('say').value.trim();if(!v)r
 $('voice').onclick=()=>{S.voice=!S.voice;save();$('voice').setAttribute('aria-pressed',S.voice);if(!S.voice)try{speechSynthesis.cancel()}catch(e){}};
 {const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){$('mic').classList.remove('hide');$('mic').onclick=()=>{try{const r=new SR();r.lang=S.lang=='es'?'es-AR':'en-CA';orb.tAmp=.12;r.onresult=e=>{orb.tAmp=.05;ask(e.results[0][0].transcript)};r.onend=()=>orb.tAmp=.05;r.onerror=()=>{orb.tAmp=.05;$('mic').classList.add('hide')};r.start()}catch(e){$('mic').classList.add('hide')}}}}
 
-/* ---------- Shift: SCADA trends ---------- */
+/* ---------- Leak Detection Cases: SCADA trends ---------- */
 function series(code){const N=60,t0=36,n=a=>a*(Math.random()-.5),s={pa:[],pb:[],qi:[],qo:[]};let pm=null,vp=null;
  for(let i=0;i<N;i++){const a=i>=t0,d=i-t0;let pa=6000,pb=1500,qi=1000,qo=1000,m=3700;
   switch(code){
@@ -183,8 +186,7 @@ function series(code){const N=60,t0=36,n=a=>a*(Math.random()-.5),s={pa:[],pb:[],
    case'dra':if(a)pa+=480*(1-Math.exp(-d/3));break;
    case'seep':qo=997;pb=1500-i*.3;break;
    case'xmtr':if(a)m-=420;break;
-   case'double':if(a){const k=1-Math.exp(-d/2);qi=1000+1000*k;qo=1000+1000*k;pa=6000+13500*k}break;
-   case'static':qi=0;qo=0;pa=150;pb=100;break}
+   }
   s.pa.push(pa+n(20));s.pb.push(pb+n(14));s.qi.push(qi+n(5));s.qo.push(qo+n(5));if(['xmtr','seep'].includes(code)){(pm=pm||[]).push(m+n(14))}}
  s.pm=pm;s.vp=vp;return s}
 function drawTrend(o,s,upto){const {x,W,H}=o;x.clearRect(0,0,W,H);const ink=css('--dInk');const pads=[[8,H*.5-6],[H*.5+6,H-8]],L=S.uq=='bbl'?54:40;
@@ -203,7 +205,7 @@ function mimicSVG(s,i){const v=k=>s[k]?(k[0]=='q'?numQ:numP)(s[k][i]):'—',mid=
  <text x="355" y="66" text-anchor="middle" fill="#5fd0d6" font-size="13" font-family="IBM Plex Mono">${v('pb')}</text><text x="355" y="84" text-anchor="middle" fill="#ff6b8b" font-size="12" font-family="IBM Plex Mono">${v('qo')}</text>
  <text x="200" y="124" text-anchor="middle" fill="currentColor" opacity=".6" font-size="10">${uP()} · ${uQ()}</text></svg>`}
 
-/* ---------- Shift: game ---------- */
+/* ---------- Leak Detection Cases: quick alarms ---------- */
 let G=null,tm=null,anim=null,AC=null;
 function beep(type){if(!S.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const seq=type=='alarm'?[[880,.12],[660,.12],[880,.12],[660,.12]]:type=='ok'?[[660,.08],[990,.14]]:[[180,.3]];let tt=AC.currentTime;
  seq.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type=='bad'?'sawtooth':'square';o.frequency.value=f;g.gain.value=.05;o.connect(g).connect(AC.destination);o.start(tt);o.stop(tt+d);tt+=d+.02})}catch(e){}}
@@ -211,40 +213,78 @@ function bossSay(arr,mood){$('bossN').textContent=C().boss.name;$('bossT').textC
  const m=mood??(G?G.st:10),a=m<40?0:m<70?4:8;$('bL').setAttribute('y1',25-a*.0+ (a?-1:0));$('bL').setAttribute('y2',25+a*.4);$('bR').setAttribute('y1',25+a*.4);$('bR').setAttribute('y2',25-(a?1:0));
  $('mouth').setAttribute('d',m<40?'M27 37q5 3 10 0':m<70?'M27 38h10':'M27 39q5 -4 10 0')}
 function hud(){$('stI').style.width=G.st+'%';$('stV').textContent=Math.round(G.st)+'%';$('scV').textContent=G.s}
-function shiftHome(){clearInterval(tm);cancelAnimationFrame(anim);G=null;$('stI').style.width='0';$('stV').textContent='0%';$('scV').textContent='0';bossSay(C().boss.start,10);
- $('shiftBody').innerHTML=`<div class="hud"><span>${t('best')}: <b>${S.best}</b></span></div><div class="row"><button class="pri" id="go">▶ ${t('start')}</button><label class="row" style="margin:0"><input type="checkbox" id="snd" ${S.sound?'checked':''} style="width:22px;height:22px"> ${t('sound')}</label></div>`;
- $('snd').onchange=e=>{S.sound=e.target.checked;save()};$('go').onclick=()=>{G={list:shuffle(C().events.map((e,i)=>i)).slice(0,10),i:0,s:0,k:0,st:10,log:[]};beep('ok');evt()}}
+function casesHome(){clearInterval(tm);cancelAnimationFrame(anim);G=null;$('stI').style.width='0';$('stV').textContent='0%';$('scV').textContent='0';bossSay(C().boss.start,10);
+ const L=C().cases,ok=c=>S.cases.includes(c.id);
+ $('caseBody').innerHTML=`<div class="row"><button class="pri" id="take">☎ ${t('csTake')}</button><label class="row" style="margin:0"><input type="checkbox" id="snd" ${S.sound?'checked':''} style="width:22px;height:22px"> ${t('sound')}</label></div>
+ <h3 class="ch">${t('csList')} <small>${L.filter(ok).length}/${L.length} ${t('csDone')}</small></h3>
+ <div class="files">${L.map((c,i)=>`<button data-n="${i}"><small>${i+1}</small><b>${esc(c.t)}</b>${ok(c)?`<span aria-label="${esc(t('csSolved'))}">✓</span>`:''}</button>`).join('')}</div>
+ <h3 class="ch">${t('csQuick')} <small>${t('best')}: ${S.best}</small></h3><p class="cp">${t('csQuickP')}</p><button id="go">▶ ${t('start')}</button>`;
+ $('snd').onchange=e=>{S.sound=e.target.checked;save()};
+ $('caseBody').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>openCase(+b.dataset.n));
+ $('take').onclick=()=>openCase(nextCase(-1));
+ $('go').onclick=()=>{G={list:shuffle(C().events.map((e,i)=>i)).slice(0,10),i:0,s:0,k:0,st:10,log:[]};beep('ok');evt()}}
+
+/* ---------- Leak Detection Cases: case files ---------- */
+const WIN=[['5 min',8],['15 min',12],['1 h',20],['3 h',30],['6 h',40],['24 h',60]]; /* window, alarm limit in m³ (training values) */
+const CASE_T=150; /* seconds per case */
+function nextCase(i){const L=C().cases,n=L.length;for(let k=1;k<=n;k++){const j=(i+k)%n;if(!S.cases.includes(L[j].id)&&j!=i)return j}return(i+1)%n}
+function openCase(i){clearInterval(tm);cancelAnimationFrame(anim);const c=C().cases[i];
+ G={case:i,s:0,st:10,left:CASE_T,a1:null,a2:null,o:shuffle(c.act.map((x,j)=>j)),redraw:drawCase};
+ beep('alarm');bossSay(C().boss.start);drawCase();$('caseBody').scrollIntoView({block:'start'});
+ tm=setInterval(()=>{G.left--;caseClock();if(G.left<=5&&G.left>0)beep('bad');if(G.left<=0){if(G.a1==null)G.a1=-1;G.a2=-1;G.st=Math.min(100,G.st+45);beep('bad');bossSay(C().boss.timeout);caseEnd()}},1000)}
+const mmss=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+function caseClock(){$('cl').textContent=mmss(G.left);$('tb').style.width=G.left/CASE_T*100+'%'}
+function caseEnd(){clearInterval(tm);const c=C().cases[G.case];if(G.a1==c.cls&&G.a2==c.ok&&!S.cases.includes(c.id)){S.cases.push(c.id);save()}drawCase();$('caseWhy').focus({preventScroll:true});$('caseWhy').scrollIntoView({block:'nearest'})}
+function caseAns(step,j){const c=C().cases[G.case],ok=j==(step==1?c.cls:c.ok);if(step==1)G.a1=j;else G.a2=j;
+ if(ok){G.s+=step==1?100:150;G.st=Math.max(0,G.st-5);beep('ok')}else{G.st=Math.min(100,G.st+35);beep('bad')}
+ bossSay(ok?(G.left>CASE_T/2?C().boss.fast:C().boss.slow):C().boss.wrong);
+ if(step==2){if(G.a1==c.cls&&ok)G.s+=G.left;caseEnd()}else{drawCase();$('q2').focus({preventScroll:true});$('q2').scrollIntoView({block:'nearest'})}}
+function winHTML(w){return`<h4>${t('csWin')} (${uV()})</h4><div class="wins">${WIN.map(([n,lim],i)=>{const v=w[i],al=v!=null&&v>lim;
+ return`<div class="wi${al?' al':''}"><b>${n}</b><div class="wb"><i style="width:${v==null?0:Math.min(100,v/lim*50)}%"></i></div><span>${v==null?'—':numV(v)} / ${numV(lim)}</span><em>${v==null?t('csNo'):al?'⚠ '+t('csAl'):t('csOk')}</em></div>`}).join('')}</div><p class="cp">${t('csLim')}</p>`}
+function drawCase(){const c=C().cases[G.case],end=G.a2!=null,step2=G.a1!=null,f=s=>esc(tx(s));
+ const opts=(list,ans,right,step)=>`<div class="opts">${list.map(([x,j],k)=>`<button data-s="${step}" data-j="${j}" ${ans!=null?'disabled':''} class="${ans!=null&&j==right?'r':ans===j?'w':''}">${String.fromCharCode(65+k)}. ${f(x)}${ans===j?` <b>${j==right?'✓ '+t('csRight'):'✗ '+t('csWrong')}</b>`:''}</button>`).join('')}</div>`;
+ $('caseBody').innerHTML=`<div class="hud"><button id="cb">${t('csAll')}</button><span>⏱ <b id="cl"></b></span></div><div class="timer"><i id="tb"></i></div>
+ <h3 class="ct">${G.case+1}. ${esc(c.t)}</h3><div class="alarm"><small>☎ ${t('csCall')}</small>${f(c.call)}</div><p>${f(c.ctx)}</p>
+ <div class="ev">${c.w?`<div>${winHTML(c.w)}</div>`:''}${c.d?`<div class="tw"><table><thead><tr>${c.d[0].map(x=>`<th>${f(x)}</th>`).join('')}</tr></thead><tbody>${c.d.slice(1).map(r=>`<tr>${r.map((x,i)=>i?`<td>${f(x)}</td>`:`<th scope="row">${f(x)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}</div>
+ <h4>${t('csQ1')}</h4>${opts(t('csCls').map((x,j)=>[x,j]),G.a1,c.cls,1)}
+ ${step2?`<h4 id="q2" tabindex="-1">${t('csQ2')}</h4>${opts(G.o.map(j=>[c.act[j],j]),G.a2,c.ok,2)}`:''}
+ ${end?`<div class="why" id="caseWhy" tabindex="-1">${G.left<=0?`<p><b>${t('time')}</b></p>`:''}<h4>${t('csWhy')}</h4><p>${f(c.why)}</p><h4>${t('csRep')}</h4><ul>${c.rep.map(x=>`<li>${f(x)}</li>`).join('')}</ul><p class="les">${f(c.les)}</p><p class="cp">${t('csOp')}</p></div><div class="row"><button class="pri" id="nx">${t('csNext')}</button></div>`:''}`;
+ $('tb').style.width=G.left/CASE_T*100+'%';caseClock();hud();
+ $('cb').onclick=()=>{casesHome();$('console').scrollIntoView({block:'start'})};if(end)$('nx').onclick=()=>openCase(nextCase(G.case));
+ $('caseBody').querySelectorAll('.opts button:not(:disabled)').forEach(b=>b.onclick=()=>caseAns(+b.dataset.s,+b.dataset.j))}
+
 function evt(){const e=C().events[G.list[G.i]],dur=Math.max(13,22-G.i),s=series(e[4]),o=shuffle(e[1].map((x,j)=>[x,j==e[2]]));let left=dur,upto=30,done=false;
- $('shiftBody').innerHTML=`<div class="hud"><span>${t('ev')} <b>${G.i+1}/10</b></span><span>${t('streak')} <b>×${1+G.k}</b></span><span>⏱ <b id="tl">${left}</b>s</span></div>
- <div class="scada"><div id="mimic"></div><canvas id="trend"></canvas></div><div class="alarm blink">⚠ ${esc(e[0])}</div><div class="timer"><i id="tb"></i></div>
+ $('caseBody').innerHTML=`<div class="hud"><span>${t('ev')} <b>${G.i+1}/10</b></span><span>${t('streak')} <b>×${1+G.k}</b></span><span>⏱ <b id="tl">${left}</b>s</span></div>
+ <div class="scada"><div id="mimic"></div><canvas id="trend"></canvas></div><div class="alarm blink">⚠ <span id="al">${esc(tx(e[0]))}</span></div><div class="timer"><i id="tb"></i></div>
  <div class="opts" style="margin-top:12px">${o.map(([x],j)=>`<button data-j="${j}">${String.fromCharCode(65+j)}. ${esc(x)}</button>`).join('')}</div><p class="expl" id="ex" style="color:inherit;opacity:.85"></p><div class="row"><button class="pri hide" id="nx">→</button></div>`;
  $('console').classList.remove('shake');void $('console').offsetWidth;$('console').classList.add('shake');beep('alarm');
  const tc=canv($('trend'));const loop=()=>{if(upto<59&&!done)upto+=.12;drawTrend(tc,s,Math.floor(upto));$('mimic').innerHTML=mimicSVG(s,Math.floor(upto));if(!done||upto<59)anim=requestAnimationFrame(loop)};cancelAnimationFrame(anim);loop();
  tc.redraw=()=>drawTrend(tc,s,Math.floor(upto)); /* resizing clears the canvas */
- G.redraw=()=>{const i=Math.floor(upto);if(!$('trend'))return;tc.redraw();$('mimic').innerHTML=mimicSVG(s,i)};
+ G.redraw=()=>{const i=Math.floor(upto);if(!$('trend'))return;$('al').textContent=tx(e[0]);tc.redraw();$('mimic').innerHTML=mimicSVG(s,i)};
  const fin=j=>{if(done)return;done=true;clearInterval(tm);const ok=j>=0&&o[j][1],fast=left>dur/2;upto=59;
-  $('shiftBody').querySelectorAll('[data-j]').forEach(b=>{b.disabled=true;const jj=+b.dataset.j;if(o[jj][1])b.classList.add('r');else if(jj===j)b.classList.add('w')});
+  $('caseBody').querySelectorAll('[data-j]').forEach(b=>{b.disabled=true;const jj=+b.dataset.j;if(o[jj][1])b.classList.add('r');else if(jj===j)b.classList.add('w')});
   if(ok){G.s+=(20+left*8)*(1+G.k);G.k=Math.min(G.k+1,4);G.st=Math.max(0,G.st+(fast?-8:6));beep('ok');bossSay(fast?C().boss.fast:C().boss.slow)}
   else{G.k=0;G.st+=j<0?25:22;beep('bad');bossSay(j<0?C().boss.timeout:C().boss.wrong)}
   if(G.st>=70&&G.st<100&&!ok)setTimeout(()=>bossSay(C().boss.high),1600);
   G.st=Math.min(100,G.st);G.log.push([e[0],ok,e[3]]);$('ex').textContent=(j<0?t('time')+' ':'')+e[3];hud();
   $('nx').classList.remove('hide');$('nx').focus({preventScroll:true});$('nx').onclick=()=>{G.i++;G.st>=100?end(true):G.i<G.list.length?evt():end(false)}};
- $('shiftBody').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>fin(+b.dataset.j));
+ $('caseBody').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>fin(+b.dataset.j));
  requestAnimationFrame(()=>$('tb').style.width='100%');tm=setInterval(()=>{left--;$('tl').textContent=left;$('tb').style.width=left/dur*100+'%';if(left<=3&&left>0)beep('bad');if(left<=0)fin(-1)},1000);hud()}
 function end(fired){clearInterval(tm);if(G.s>S.best){S.best=G.s;save()}const rk=t('rank')[Math.min(3,Math.floor(G.s/1500))];bossSay(fired?C().boss.fired:C().boss.end);
- $('shiftBody').innerHTML=`<h3 style="font-size:34px;margin-top:12px">${t('endT')}</h3><div class="hud"><span>${t('score')} <b>${G.s}</b></span><span>${t('best')} <b>${S.best}</b></span><span>${t('stress')} <b>${Math.round(G.st)}%</b></span></div><p style="font-size:24px;font-weight:700">${fired?'⛔ ':''}${esc(rk)}</p>
- <div class="recap">${G.log.map(([q,ok,ex])=>`<div>${ok?'✅':'❌'} ${esc(q)}<br><span style="opacity:.75">${esc(ex)}</span></div>`).join('')}</div><div class="row"><button class="pri" id="go">↻ ${t('start')}</button></div>`;
- $('go').onclick=()=>{shiftHome();$('go').click()}}
+ $('caseBody').innerHTML=`<h3 style="font-size:34px;margin-top:12px">${t('endT')}</h3><div class="hud"><span>${t('score')} <b>${G.s}</b></span><span>${t('best')} <b>${S.best}</b></span><span>${t('stress')} <b>${Math.round(G.st)}%</b></span></div><p style="font-size:24px;font-weight:700">${fired?'⛔ ':''}${esc(rk)}</p>
+ <div class="recap">${G.log.map(([q,ok,ex])=>`<div>${ok?'✅':'❌'} ${esc(tx(q))}<br><span style="opacity:.75">${esc(ex)}</span></div>`).join('')}</div><div class="row"><button class="pri" id="go">↻ ${t('start')}</button><button id="cb">${t('csAll')}</button></div>`;
+ $('go').onclick=()=>{casesHome();$('go').click()};$('cb').onclick=casesHome}
 
 /* ---------- Routing & language ---------- */
 function applyLang(){document.documentElement.lang=S.lang;$('lang').value=S.lang;
  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t(e.dataset.ph));
- renderSkins();renderUnits();renderLearn();renderLab();trainerHome();shiftHome();$('voice').setAttribute('aria-pressed',S.voice)}
+ renderSkins();renderUnits();renderLearn();renderLab();trainerHome();casesHome();$('voice').setAttribute('aria-pressed',S.voice)}
 $('lang').onchange=e=>{S.lang=e.target.value;save();applyLang()};
-const VIEWS=['learn','lab','trainer','shift'];
-function route(){const v=(location.hash||'#learn').slice(1),ok=VIEWS.includes(v)?v:'learn';
+const VIEWS=['learn','lab','trainer','cases'];
+function route(){const h=(location.hash||'#learn').slice(1),v=h=='shift'?'cases':h, /* #shift: old links */
+ ok=VIEWS.includes(v)?v:'learn';
  VIEWS.forEach(k=>$('v-'+k).classList.toggle('hide',k!==ok));document.querySelectorAll('#topnav a,#tabbar a').forEach(a=>a.toggleAttribute('aria-current',a.hash=='#'+ok));
- if(ok!='shift'&&G){clearInterval(tm);cancelAnimationFrame(anim);shiftHome()}if(ok!='trainer')try{speechSynthesis.cancel()}catch(e){}scrollTo({top:0})}
+ if(ok!='cases'&&G){clearInterval(tm);cancelAnimationFrame(anim);casesHome()}if(ok!='trainer')try{speechSynthesis.cancel()}catch(e){}scrollTo({top:0})}
 addEventListener('hashchange',route);
 window.claude?.hot?.snapshot?.(()=>S);
 applySkin();applyLang();route();
