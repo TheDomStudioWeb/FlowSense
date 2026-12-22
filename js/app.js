@@ -225,7 +225,7 @@ function casesHome(){clearInterval(tm);cancelAnimationFrame(anim);G=null;$('stI'
  $('go').onclick=()=>{G={list:shuffle(C().events.map((e,i)=>i)).slice(0,10),i:0,s:0,k:0,st:10,log:[]};beep('ok');evt()}}
 
 /* ---------- Leak Detection Cases: case files ---------- */
-const WIN=[['5 min',8],['15 min',12],['1 h',20],['3 h',30],['6 h',40],['24 h',60]]; /* window, alarm limit in m³ (training values) */
+const WIN=[['5 min',8],['15 min',12],['30 min',16],['1 h',20],['3 h',30],['6 h',40],['24 h',60]]; /* window, alarm limit in m³ (training values) */
 const CASE_T=150; /* seconds per case */
 function nextCase(i){const L=C().cases,n=L.length;for(let k=1;k<=n;k++){const j=(i+k)%n;if(!S.cases.includes(L[j].id)&&j!=i)return j}return(i+1)%n}
 function openCase(i){clearInterval(tm);cancelAnimationFrame(anim);const c=C().cases[i];
