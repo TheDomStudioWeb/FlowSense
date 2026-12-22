@@ -128,7 +128,7 @@ function orbTalk(text){clearTimeout(talkTimer);orb.tAmp=.16;const ms=Math.min(90
 
 /* ---------- Trainer: conversation ---------- */
 const norm=s=>' '+s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9°/.\- ]+/g,' ').replace(/\s+/g,' ')+' ';
-const KB2LES={density:'m1',api:'m1',dilbit:'m1',diluent:'m1',bitumen:'m1',viscosity:'m2',temperature:'m2',velocity:'m3',units:'m3',reynolds:'m4',pressure:'m5',gradient:'m5',pumps:'m5',linepack:'i1',balance:'i1',surge:'i2',column:'i2',npw:'i2',lpg:'i3',batch:'i4',cpm:'i5',rttm:'i5',csa:'i5',api1175:'i5',scada:'i5',falsealarm:'i6',role:'i6',water:'m1',midstream:'m1'};
+const KB2LES={density:'m1',api:'m1',dilbit:'m1',diluent:'m1',bitumen:'m1',viscosity:'m2',temperature:'m2',velocity:'m3',units:'m3',reynolds:'m4',pressure:'m5',gradient:'m5',pumps:'m5',linepack:'i1',balance:'i1',surge:'i2',column:'i2',npw:'i2',lpg:'i3',batch:'i4',cpm:'i5',rttm:'i5',csa:'i7',testing:'i7',records:'i7',api1175:'i5',scada:'i5',falsealarm:'i6',role:'i6',water:'m1',midstream:'m1'};
 const INTENT={en:{ex:['example','for instance','show me','calculate','numbers'],more:['more','tell me more','why','deeper','explain','go on','continue']},es:{ex:['ejemplo','calcula','numeros','mostrame'],more:['mas','por que','porque','profundiza','explica','segui','contame']}};
 let tr={mode:'ask',last:null,q:null,qi:0,qs:0,list:[],used:{}};
 const speak=s=>{if(!S.voice||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s.replace(/[•·→≈]/g,' '));u.lang=S.lang=='es'?'es-AR':'en-CA';u.rate=1.02;u.onboundary=()=>{orb.pulse=.12};u.onend=()=>orb.tAmp=.05;speechSynthesis.speak(u)}catch(e){}};
