@@ -22,9 +22,11 @@ const F=[
  {id:'dil',rho:700,mu:.55,b:.012,c:'#f2d36b',c2:'#fff5c9',pv:60,gas:.35,visc:.05},
  {id:'light',rho:840,mu:6,b:.03,c:'#d98a2b',c2:'#ffd49a',pv:35,gas:.2,visc:.3},
  {id:'dilbit',rho:925,mu:280,b:.045,c:'#7a4a1e',c2:'#c98a4e',pv:50,gas:.1,visc:.65},
- {id:'bit',rho:1010,mu:2e5,b:.09,c:'#2a1a10',c2:'#6b4a30',pv:1,gas:0,visc:1}];
+ {id:'bit',rho:1010,mu:2e5,b:.0815,c:'#2a1a10',c2:'#6b4a30',pv:1,gas:0,visc:1}];
 const FL=id=>F.find(f=>f.id==id)||F[0];
-const muAt=(f,T)=>f.mu*Math.exp(-f.b*(T-15));
+const muAt=(f,T)=>f.id=='water'?.02414*10**(247.8/(T+133.15)):f.mu*Math.exp(-f.b*(T-15)); /* cP; water has its own fit */
+const LPGR=[541.8,528.6,515,500.1,484.4,467.5,448.9,428,403.6,373.3]; /* liquid propane, kg/m³, every 10 °C from -10 to 80 */
+const rhoAt=(f,T)=>{if(f.id!='lpg')return f.rho;const x=Math.max(0,Math.min(9,(T+10)/10)),i=Math.min(8,Math.floor(x));return LPGR[i]+(LPGR[i+1]-LPGR[i])*(x-i)};
 const apiOf=f=>141.5/(f.rho/999)-131.5;
 
 /* ---------- Units (calculations run in m³/h and kPa; only the display converts) ---------- */
@@ -80,19 +82,22 @@ function quiz(m){const qs=shuffle(m.q).slice(0,3).map(q=>{const o=shuffle(q[1].m
 /* ---------- Pipe Lab ---------- */
 const DIA=[2,4,6,8,12,16,20,24,30,36,42];
 const qOf=s=>{const v=3*Math.pow(4000/3,s/100),r=v<100?1:v<1000?5:10;return Math.round(v/r)*r}; /* slider → m³/h, 3 to 4,000 */
-const IDm=d=>d<=12?d*.0254*.9:(d*.0254-.028); /* approx inside diameter */
-function calc(f,Din,q,T){const D=IDm(Din),A=Math.PI*D*D/4,Q=q/3600,v=Q/A,mu=muAt(f,T)/1000,Re=f.rho*v*D/mu;
- const fr=Re<2300?64/Re:.25/Math.log10(4.5e-5/(3.7*D)+5.74/Re**.9)**2;return{v,Re,dp:fr*(1000/D)*f.rho*v*v/2/1000,mu:mu*1000,D}}
+const IDS={2:52.5,4:102.3,6:154.1,8:202.7,12:304.9,16:387.4,20:489,24:590.6,30:743,36:895.4,42:1041.4}; /* inside diameter in mm: standard wall, 12.7 mm for 42″ */
+const IDm=d=>IDS[d]/1000;
+function calc(f,Din,q,T){const D=IDm(Din),A=Math.PI*D*D/4,Q=q/3600,v=Q/A,mu=muAt(f,T)/1000,rho=rhoAt(f,T),Re=rho*v*D/mu;
+ const fr=Re<2300?64/Re:.25/Math.log10(4.5e-5/(3.7*D)+5.74/Re**.9)**2;return{v,Re,dp:fr*(1000/D)*rho*v*v/2/1000,mu:mu*1000,D}}
 let lab={};
 function renderLab(){$('fluids').innerHTML=F.map(f=>`<button aria-pressed="${f.id==S.fluid}" data-f="${f.id}"><i style="background:${f.c}"></i>${esc(t('fluids')[f.id])}</button>`).join('');
  $('fluids').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.fluid=b.dataset.f;save();renderLab()});updLab()}
-function updLab(){const f=FL(S.fluid),Din=DIA[+$('dia').value],q=qOf(+$('q').value),T=+$('t').value,r=calc(f,Din,q,T),w=calc(F[0],Din,q,T);
+function updLab(){const f=FL(S.fluid),Din=DIA[+$('dia').value],q=qOf(+$('q').value),T=+$('t').value,Tw=Math.max(T,0),r=calc(f,Din,q,f.id=='water'?Tw:T),w=calc(F[0],Din,q,Tw);
  $('diaO').textContent=`${Din}″ · ID ${fmt(r.D*1000)} mm`;$('qO').textContent=`${numQ(q)} ${uQ()}`;$('tO').textContent=`${T} °C`;
  const reg=r.Re<2300?t('lam'):r.Re<4000?t('tra'):t('tur');lab={r,f,reg};
  $('reads').innerHTML=[[t('vel'),fmt(r.v,2)+' m/s'],[t('re'),fmt(r.Re)],[t('reg'),reg],[t('visc'),fmt(r.mu,r.mu<10?2:0)+' cP'],[t('dp'),numP(r.dp,S.up=='kPa'&&r.dp<10?2:undefined)+' '+uP()+'/km'],[t('dp100'),numP(r.dp*100)+' '+uP()],[t('api'),fmt(apiOf(f),1)+'°']].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
  const ratio=r.dp/w.dp,mx=Math.max(ratio,1);
  $('cmp').innerHTML=`<small style="color:var(--mut)">${t('vsW')}</small><div class="b"><span>${t('fluids').water}</span><div style="width:${Math.max(2,100/mx)}%"></div>1×</div><div class="b"><span>${esc(t('fluids')[f.id])}</span><div style="width:${Math.max(2,100*ratio/mx)}%;background:var(--acc)"></div>${fmt(ratio,ratio<10?1:0)}×</div>`;
- let n='';if(f.id=='lpg')n=t('nolpg').replace('{p}',numP(f.pv*Math.exp(.03*(T-15))+100)+' '+uP());else if(f.id=='bit'&&r.mu>5000)n=t('nobit');else if(r.dp*100>10000)n=t('hiDp').replace('{p}',numP(10000)+' '+uP());
+ const N=[];if(f.id=='water'&&T<=0)N.push(t('ice'));if(f.id=='lpg')N.push(t('nolpg').replace('{p}',numP(f.pv*Math.exp(.03*(T-15))+100)+' '+uP()));else if(f.id=='bit'&&r.mu>5000)N.push(t('nobit'));
+ if(r.v>5)N.push(t('fast'));else if(f.id!='lpg'&&!(f.id=='bit'&&r.mu>5000)&&r.dp*100>10000)N.push(t('hiDp').replace('{p}',numP(10000)+' '+uP()));
+ if(r.Re>=2300&&r.Re<5000)N.push(t('approx'));const n=N.join(' ');
  $('note').classList.toggle('hide',!n);$('note').textContent=n}
 ['dia','q','t'].forEach(i=>$(i).addEventListener('input',updLab));
 {const o=canv($('pipe'));const ps=[];for(let i=0;i<90;i++)ps.push({x:Math.random(),y:Math.random()*2-1});
