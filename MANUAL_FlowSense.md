@@ -24,7 +24,7 @@ En celular hay barra inferior de pestañas y respeta el notch y la barra de inic
   - **13 casos.** Cada uno trae la llamada, el contexto, las seis ventanas del balance (5 y 15 min, 1, 3, 6 y 24 h) con su límite, y los datos de campo. Se contestan dos cosas: qué tipo de alarma es (posible fuga, condición operativa irregular o falla de datos) y qué se le dice al operador. Hay 2:30 por caso. Al final muestra el porqué, qué condiciones informar y una idea para recordar. El caso queda resuelto con las dos respuestas bien.
   - **Alarmas rápidas**: 10 al azar de un banco de 14, con esquema SCADA y tendencias. El tiempo baja de 22 a 13 s. Son los eventos del Turno anterior, reescritos desde el lugar del analista.
   - El **Supervisor Hale** comenta cada decisión y el medidor de **estrés** sube con errores y demoras.
-  - **Agregar un caso**: sumar un bloque en `cases` de `js/en.js` y otro con el mismo `id` y los mismos números en `js/es.js`. Los volúmenes, caudales y presiones se escriben `{v72}`, `{q1000}` y `{p400}` (m³, m³/h y kPa) y la app los pasa a la unidad elegida. Los límites de cada ventana están en `WIN`, en `js/app.js`; son valores de práctica.
+  - **Agregar un caso**: sumar un bloque en `cases` de `js/en.js` y otro con el mismo `id` y los mismos números en `js/es.js`. Los volúmenes, caudales y presiones se escriben `{v72}`, `{q1000}` y `{p400}` (m³, m³/h y kPa) y la app los pasa a la unidad elegida. Los límites de cada ventana están en `WIN`, en `js/app.js`; son valores de práctica. Sergio explicó que los reales se ajustan según los flujos promedio, la estación, la temperatura y la densidad del producto, y la app lo aclara debajo de cada cuadro.
 
 ## Pendiente
 - Login con Firebase y dominio flowsense.web.app.
